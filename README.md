@@ -15,37 +15,30 @@ No API key is required for the default browser path. The first run downloads the
 
 ## Model Source
 
-The app defaults to `studioludens/birefnet-lite-512`, a browser-ready BiRefNet Lite model. It loads with the `image-segmentation` pipeline and, on WebGPU-capable browsers, uses the fp16 ONNX file at about 94 MB.
+The app defaults to `Khoanh vùng + cutout`: designers draw one or more outline selections on the original image, then the app crops those regions, runs the selected cutout model on each crop, and gates the output to the selected outline. This avoids class-based helper models and lets the user decide exactly what should stay.
 
 `OS-Software/InSPyReNet-SwinB-Plus-Ultra-ONNX` is included as the `InSPyReNet Ultra` preset. It is tagged for Image Segmentation, Transformers.js, and ONNX, and browser testing reached `Model sẵn sàng` with WebGPU / auto dtype. Its fp16 ONNX file is about 199 MB, so first load is slower than the default stable preset.
 
+`studioludens/birefnet-lite-512` is still available as `Browser stable`, a browser-ready BiRefNet Lite model. It loads with the `image-segmentation` pipeline and, on WebGPU-capable browsers, uses the fp16 ONNX file at about 94 MB.
+
 Recommended browser setup for the design team:
 
+- Mode: `Khoanh vùng + cutout`
 - Model: `InSPyReNet Ultra`
 - Device: `Auto`
 - Dtype: `Auto`
-
-`kn4666/bria-rmbg-2.0-web` is still included as the RMBG-2.0 preset. Its quantized ONNX file is about 367 MB and full precision is about 1.02 GB, but current browser testing hits this ONNX Runtime error even after a compatibility retry:
-
-```text
-[ShapeInferenceError] Mismatch between number of inferred and declared dimensions. inferred=4 declared=6
-```
 
 You can switch the model in the UI:
 
 - `Browser stable`: `studioludens/birefnet-lite-512`, tested for browser loading.
 - `InSPyReNet Ultra`: `OS-Software/InSPyReNet-SwinB-Plus-Ultra-ONNX`, tested for browser loading.
-- `RMBG-2.0 kn4666`: `kn4666/bria-rmbg-2.0-web`, public RMBG-2.0 ONNX mirror kept for testing.
-- `BRIA chính thức` and `webnn/RMBG-2.0`: these repos currently return 401/gated responses for direct browser fetches.
 - `Custom`: use another model id or a same-origin path such as `/models/rmbg`.
 
-If the browser reports `ShapeInferenceError`, the app retries once with ONNX Runtime compatibility options. If it still fails, the remote ONNX export itself is not compatible with that browser/runtime combination; use a patched/self-hosted ONNX model or a server-side deployment.
+InSPyReNet is a salient-object segmentation/background-removal model. In this browser app it outputs a foreground mask that the UI turns into a transparent PNG, an alpha mask export, and editable edge/alpha previews. It is not a prompt-based model and does not provide object labels or prompt selection by itself, so the outline mode uses user-drawn regions as the selection guide.
 
 ## License Notes
 
-BRIA's model card states the RMBG-2.0 weights are available for non-commercial use and commercial use requires a BRIA agreement. Confirm the license path before using this for paid production work.
-
-Transformers.js docs also warn that private/gated model tokens should not be used in browser apps because they can leak to users. For a gated official repo, either self-host the ONNX files under your own controlled URL after license approval, or use a server-side/API deployment.
+Check each selected model's license before using it for paid production work. Do not place private Hugging Face tokens in this browser app; anything shipped to the frontend can be inspected by users.
 
 ## Local Preview
 
@@ -58,7 +51,9 @@ Open `http://localhost:8888`.
 ## Designer Workflow
 
 - Drop an image.
+- In `Khoanh vùng + cutout`, draw one or more outlines around the subject areas to keep.
 - Click `Tải model` once or go straight to `Tách nền`.
+- Use `Hoàn tác nét` or `Xóa vùng vẽ` to adjust the outlines.
 - Adjust `Dọn viền` and `Độ mềm alpha`.
 - Preview against checker, white, dark, teal, or coral backgrounds.
 - Export transparent PNG or alpha mask.

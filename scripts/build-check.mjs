@@ -9,8 +9,17 @@ const requiredFiles = [
 await Promise.all(requiredFiles.map((file) => access(new URL(`../${file}`, import.meta.url))));
 
 const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-if (!app.includes("kn4666/bria-rmbg-2.0-web")) {
-  throw new Error("Default RMBG-2.0 browser model preset is missing.");
+const index = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const expectedModels = [
+  "studioludens/birefnet-lite-512",
+  "OS-Software/InSPyReNet-SwinB-Plus-Ultra-ONNX",
+  "custom"
+];
+
+for (const model of expectedModels) {
+  if (!app.includes(model) && !index.includes(model)) {
+    throw new Error(`Expected model option is missing: ${model}`);
+  }
 }
 
 console.log("Build check passed.");

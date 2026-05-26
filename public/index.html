@@ -40,16 +40,27 @@
           </div>
 
           <div class="control-group">
+            <label for="cutoutMode">Chế độ tách</label>
+            <select id="cutoutMode">
+              <option value="draw" selected>Khoanh vùng + cutout</option>
+              <option value="auto">Auto foreground</option>
+            </select>
+            <p class="field-note">Vẽ line bao quanh một hoặc nhiều vùng muốn giữ, rồi bấm tách nền.</p>
+          </div>
+
+          <div class="selection-actions">
+            <button class="button ghost wide" id="undoStrokeButton" type="button" disabled>Hoàn tác nét</button>
+            <button class="button ghost wide" id="clearSelectionButton" type="button" disabled>Xóa vùng vẽ</button>
+          </div>
+
+          <div class="control-group">
             <label for="modelPreset">Model</label>
             <select id="modelPreset">
-              <option value="studioludens/birefnet-lite-512" selected>Browser stable</option>
-              <option value="OS-Software/InSPyReNet-SwinB-Plus-Ultra-ONNX">InSPyReNet Ultra</option>
-              <option value="kn4666/bria-rmbg-2.0-web">RMBG-2.0 kn4666</option>
+              <option value="studioludens/birefnet-lite-512">Browser stable</option>
+              <option value="OS-Software/InSPyReNet-SwinB-Plus-Ultra-ONNX" selected>InSPyReNet Ultra</option>
               <option value="custom">Custom / self-host</option>
-              <option value="webnn/RMBG-2.0" disabled>RMBG-2.0 webnn (401)</option>
-              <option value="briaai/RMBG-2.0" disabled>BRIA chính thức (gated)</option>
             </select>
-            <p class="field-note">Mặc định dùng bản browser-ready 94MB đã test load được. InSPyReNet Ultra cũng load được trên WebGPU nhưng nặng hơn. Preset kn4666 vẫn giữ để thử RMBG-2.0, hiện lỗi ShapeInferenceError.</p>
+            <p class="field-note">Model cutout chỉ tải khi bấm tải model hoặc tách nền.</p>
             <input id="customModel" class="hidden-input" type="text" placeholder="org/model hoặc /models/rmbg">
           </div>
 
@@ -93,8 +104,9 @@
           <div class="canvas-grid">
             <figure class="canvas-card">
               <figcaption>Gốc</figcaption>
-              <div class="canvas-frame neutral">
+              <div class="canvas-frame neutral" id="originalFrame">
                 <canvas id="originalCanvas"></canvas>
+                <canvas class="selection-canvas" id="selectionCanvas"></canvas>
                 <div class="empty-state" id="originalEmpty">Chọn ảnh</div>
               </div>
             </figure>
