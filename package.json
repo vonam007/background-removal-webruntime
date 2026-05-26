@@ -1,0 +1,14 @@
+{
+  "name": "rmbg-designer-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-only RMBG-2.0 background removal app for designer teams.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-check.mjs",
+    "serve": "python3 -m http.server 8888 --directory public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>RMBG Studio</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">ONNX trong trình duyệt</p>
+          <h1>RMBG Studio</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="button ghost" id="clearButton" type="button" disabled>Xóa ảnh</button>
+          <button class="button primary" id="downloadButton" type="button" disabled>Tải PNG</button>
+        </div>
+      </header>
+
+      <section class="workspace" aria-label="RMBG background removal workspace">
+        <aside class="panel left-panel">
+          <label class="drop-zone" id="dropZone">
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <span class="drop-icon" aria-hidden="true"></span>
+            <span class="drop-title">Thả ảnh vào đây</span>
+            <span class="drop-meta">PNG, JPG, WEBP</span>
+          </label>
+
+          <div class="control-group">
+            <label for="maxSide">Kích thước xử lý</label>
+            <select id="maxSide">
+              <option value="1280">1280 px</option>
+              <option value="1600" selected>1600 px</option>
+              <option value="2048">2048 px</option>
+              <option value="99999">Giữ nguyên</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="modelPreset">Model</label>
+            <select id="modelPreset">
+              <option value="studioludens/birefnet-lite-512" selected>Browser stable</option>
+              <option value="OS-Software/InSPyReNet-SwinB-Plus-Ultra-ONNX">InSPyReNet Ultra</option>
+              <option value="kn4666/bria-rmbg-2.0-web">RMBG-2.0 kn4666</option>
+              <option value="custom">Custom / self-host</option>
+              <option value="webnn/RMBG-2.0" disabled>RMBG-2.0 webnn (401)</option>
+              <option value="briaai/RMBG-2.0" disabled>BRIA chính thức (gated)</option>
+            </select>
+            <p class="field-note">Mặc định dùng bản browser-ready 94MB đã test load được. InSPyReNet Ultra cũng load được trên WebGPU nhưng nặng hơn. Preset kn4666 vẫn giữ để thử RMBG-2.0, hiện lỗi ShapeInferenceError.</p>
+            <input id="customModel" class="hidden-input" type="text" placeholder="org/model hoặc /models/rmbg">
+          </div>
+
+          <div class="control-grid">
+            <div class="control-group">
+              <label for="deviceSelect">Thiết bị</label>
+              <select id="deviceSelect">
+                <option value="auto" selected>Auto</option>
+                <option value="webgpu">WebGPU</option>
+                <option value="wasm">CPU</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="dtypeSelect">ONNX</label>
+              <select id="dtypeSelect">
+                <option value="auto" selected>Auto</option>
+                <option value="q8">q8 / quantized</option>
+                <option value="q4">q4</option>
+                <option value="q4f16">q4f16</option>
+                <option value="fp16">fp16</option>
+                <option value="fp32">fp32</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="button secondary wide" id="loadModelButton" type="button">Tải model</button>
+          <button class="button primary wide" id="removeButton" type="button" disabled>Tách nền</button>
+
+          <div class="status-box" role="status" aria-live="polite">
+            <div class="status-row">
+              <span id="statusText">Chưa có ảnh</span>
+              <span id="statusPercent"></span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <span id="progressBar"></span>
+            </div>
+          </div>
+        </aside>
+
+        <section class="stage-panel">
+          <div class="canvas-grid">
+            <figure class="canvas-card">
+              <figcaption>Gốc</figcaption>
+              <div class="canvas-frame neutral">
+                <canvas id="originalCanvas"></canvas>
+                <div class="empty-state" id="originalEmpty">Chọn ảnh</div>
+              </div>
+            </figure>
+            <figure class="canvas-card">
+              <figcaption>Kết quả</figcaption>
+              <div class="canvas-frame checker" id="resultFrame">
+                <canvas id="resultCanvas"></canvas>
+                <div class="empty-state" id="resultEmpty">Chờ xử lý</div>
+              </div>
+            </figure>
+          </div>
+          <div class="file-strip">
+            <span id="fileName">Không có file</span>
+            <span id="imageMeta">-</span>
+          </div>
+        </section>
+
+        <aside class="panel right-panel">
+          <div class="control-group">
+            <label>Nền xem thử</label>
+            <div class="swatches" id="swatches">
+              <button class="swatch checker active" data-bg="checker" type="button" aria-label="Nền caro"></button>
+              <button class="swatch white" data-bg="#ffffff" type="button" aria-label="Nền trắng"></button>
+              <button class="swatch ink" data-bg="#111315" type="button" aria-label="Nền đen"></button>
+              <button class="swatch teal" data-bg="#00a896" type="button" aria-label="Nền xanh"></button>
+              <button class="swatch coral" data-bg="#e65f5c" type="button" aria-label="Nền đỏ cam"></button>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-heading">
+              <label for="cleanupSlider">Dọn viền</label>
+              <output id="cleanupValue" for="cleanupSlider">2</output>
+            </div>
+            <input id="cleanupSlider" type="range" min="0" max="35" value="2">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-heading">
+              <label for="alphaSlider">Độ mềm alpha</label>
+              <output id="alphaValue" for="alphaSlider">1.00</output>
+            </div>
+            <input id="alphaSlider" type="range" min="60" max="180" value="100">
+          </div>
+
+          <div class="export-actions">
+            <button class="button ghost wide" id="copyButton" type="button" disabled>Copy PNG</button>
+            <button class="button ghost wide" id="maskButton" type="button" disabled>Tải mask</button>
+          </div>
+
+          <div class="metric-list" aria-label="Processing metrics">
+            <div>
+              <span>Model</span>
+              <strong id="metricModel">-</strong>
+            </div>
+            <div>
+              <span>Runtime</span>
+              <strong id="metricRuntime">-</strong>
+            </div>
+            <div>
+              <span>Thời gian</span>
+              <strong id="metricTime">-</strong>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
